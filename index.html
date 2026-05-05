@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Park Explorer — Hillsboro City Park</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --parchment:      #f7f2e8;
+  --parchment-dark: #ede3cc;
+  --parchment-deep: #ddd0b3;
+  --forest:         #284d12;
+  --forest-mid:     #3d6b22;
+  --forest-light:   #6a9e48;
+  --earth:          #7a4f2e;
+  --earth-light:    #b37d52;
+  --sky:            #3f7fa6;
+  --sky-light:      #a8d0e6;
+  --gold:           #c8922a;
+  --gold-light:     #e8c070;
+  --ink:            #1a1208;
+  --ink-soft:       #3a2a18;
+  --red:            #8b2a2a;
+  --shadow:         rgba(26,18,8,0.18);
+  --radius:         6px;
+}
+
+body {
+  font-family: 'Crimson Pro', Georgia, serif;
+  background-color: var(--parchment);
+  color: var(--ink-soft);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgba(106,158,72,0.07) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(63,127,166,0.06) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+/* ── HEADER ── */
+header {
+  text-align: center;
+  padding: 2.5rem 1rem 1.5rem;
+  border-bottom: 2px solid var(--parchment-deep);
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(106,158,72,0.09) 0%, transparent 100%);
+  pointer-events: none;
+}
+.header-icon { font-size: 2.4rem; display: block; margin-bottom: 0.25rem; }
+header h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  color: var(--forest);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+header p {
+  font-size: 1rem;
+  color: var(--earth);
+  font-style: italic;
+  margin-top: 0.3rem;
+  font-weight: 300;
+}
+
+/* ── TABS ── */
+.tab-nav {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  background: var(--parchment-dark);
+  border-bottom: 2px solid var(--parchment-deep);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.tab-btn {
+  flex: 1;
+  max-width: 200px;
+  padding: 0.85rem 0.5rem;
+  border: none;
+  background: transparent;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+.tab-btn .tab-icon { font-size: 1.4rem; }
+.tab-btn:hover { background: rgba(0,0,0,0.04); color: var(--forest); }
+.tab-btn.active { color: var(--forest); border-bottom-color: var(--forest-mid); background: var(--parchment); }
+
+/* ── PANELS ── */
+.panel { display: none; max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.panel.active { display: block; }
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  color: var(--forest);
+  margin-bottom: 0.3rem;
+}
+.section-sub {
+  font-size: 0.95rem;
+  color: var(--earth);
+  font-style: italic;
+  margin-bottom: 1.5rem;
+}
+.divider {
+  border: none;
+  border-top: 1px dashed var(--parchment-deep);
+  margin: 2.5rem 0;
+}
+
+/* ── CARDS ── */
+.card {
+  background: #fff;
+  border: 1px solid var(--parchment-deep);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.card + .card { margin-top: 1rem; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-block;
+  padding: 0.55rem 1.3rem;
+  border-radius: var(--radius);
+  border: 2px solid currentColor;
+  font-family: 'Playfair Display', serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  background: transparent;
+}
+.btn-forest { color: var(--forest); border-color: var(--forest); }
+.btn-forest:hover { background: var(--forest); color: #fff; }
+.btn-earth  { color: var(--earth);  border-color: var(--earth);  }
+.btn-earth:hover  { background: var(--earth);  color: #fff; }
+.btn-sky    { color: var(--sky);    border-color: var(--sky);    }
+.btn-sky:hover    { background: var(--sky);    color: #fff; }
+.btn-gold   { color: var(--gold);   border-color: var(--gold);   }
+.btn-gold:hover   { background: var(--gold);   color: #fff; }
+.btn-sm { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+
+/* ── CHECKLIST ── */
+.checklist { list-style: none; }
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px dotted var(--parchment-deep);
+  font-size: 1rem;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.2s;
+}
+.checklist li:last-child { border-bottom: none; }
+.checklist li.checked { opacity: 0.45; text-decoration: line-through; }
+.check-box {
+  width: 22px; height: 22px;
+  border: 2px solid var(--forest-light);
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem;
+  background: #fff;
+  transition: all 0.15s;
+}
+.checklist li.checked .check-box { background: var(--forest-light); border-color: var(--forest); color: #fff; }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.badge-plant  { background: rgba(106,158,72,0.18); color: var(--forest-mid); }
+.badge-bird   { background: rgba(63,127,166,0.15); color: var(--sky); }
+.badge-insect { background: rgba(200,146,42,0.18); color: var(--gold); }
+.badge-animal { background: rgba(122,79,46,0.15); color: var(--earth); }
+
+/* ── TAG ── */
+.muscle-tag {
+  display: inline-block;
+  background: rgba(40,77,18,0.1);
+  color: var(--forest);
+  font-size: 0.72rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 20px;
+  margin: 0.15rem 0.1rem 0;
+}
+
+/* ════════════════════════════════
+   PLAYGROUND TAB
+════════════════════════════════ */
+.game-spinner {
+  text-align: center;
+  padding: 2rem;
+  background: linear-gradient(135deg, var(--parchment) 0%, rgba(106,158,72,0.1) 100%);
+  border: 2px dashed var(--forest-light);
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+.game-spinner .game-emoji { font-size: 3rem; display: block; margin-bottom: 0.5rem; }
+#game-display {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+  color: var(--forest);
+  margin: 0.5rem 0 0.25rem;
+  font-weight: 700;
+}
+#game-description {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  max-width: 460px;
+  margin: 0 auto 1.25rem;
+}
+
+.challenge-box {
+  background: linear-gradient(135deg, rgba(200,146,42,0.12), rgba(200,146,42,0.05));
+  border-left: 4px solid var(--gold);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.challenge-box h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  color: var(--gold);
+  margin-bottom: 0.3rem;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+#challenge-text { font-size: 1rem; line-height: 1.5; }
+
+/* ════════════════════════════════
+   WORKOUT TAB
+════════════════════════════════ */
+.equipment-card {
+  background: #fff;
+  border: 1px solid var(--parchment-deep);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 8px var(--shadow);
+  margin-bottom: 1rem;
+}
+.equipment-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  user-select: none;
+  background: var(--parchment);
+  border-bottom: 1px solid transparent;
+  transition: background 0.2s;
+}
+.equipment-header:hover { background: var(--parchment-dark); }
+.equipment-header.open { border-bottom-color: var(--parchment-deep); }
+.equip-icon { font-size: 1.8rem; }
+.equip-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  color: var(--forest);
+  flex: 1;
+}
+.equip-chevron { color: var(--earth-light); font-size: 1rem; transition: transform 0.2s; }
+.equipment-header.open .equip-chevron { transform: rotate(180deg); }
+.equipment-body { display: none; padding: 1.25rem 1.5rem; }
+.equipment-body.open { display: block; }
+.equip-desc { font-size: 0.95rem; line-height: 1.6; margin-bottom: 0.75rem; }
+.equip-muscles { margin-bottom: 1rem; }
+.tutorial-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--sky);
+  text-decoration: none;
+  font-size: 0.9rem;
+  border: 1px solid var(--sky-light);
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius);
+  transition: all 0.2s;
+}
+.tutorial-link:hover { background: var(--sky); color: #fff; }
+
+/* Workout log */
+.log-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.log-form label { font-size: 0.8rem; color: var(--earth); display: block; margin-bottom: 0.25rem; }
+.log-form input, .log-form select {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--parchment-deep);
+  border-radius: var(--radius);
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.95rem;
+  background: var(--parchment);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.log-form input:focus, .log-form select:focus { border-color: var(--forest-light); }
+#workout-log-list { list-style: none; margin-top: 1rem; }
+#workout-log-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px dotted var(--parchment-deep);
+  font-size: 0.9rem;
+}
+#workout-log-list li:last-child { border-bottom: none; }
+.log-date { color: var(--earth); font-size: 0.8rem; }
+.log-delete { background: none; border: none; color: var(--earth-light); cursor: pointer; font-size: 0.9rem; }
+.log-delete:hover { color: var(--red); }
+
+/* ════════════════════════════════
+   NATURE TRAIL TAB
+════════════════════════════════ */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.filter-btn {
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  border: 1.5px solid var(--parchment-deep);
+  background: #fff;
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+}
+.filter-btn:hover { border-color: var(--forest-light); color: var(--forest); }
+.filter-btn.active { background: var(--forest); border-color: var(--forest); color: #fff; }
+.filter-btn.active[data-filter="bird"]   { background: var(--sky);    border-color: var(--sky);    }
+.filter-btn.active[data-filter="insect"] { background: var(--gold);   border-color: var(--gold);   }
+.filter-btn.active[data-filter="animal"] { background: var(--earth);  border-color: var(--earth);  }
+
+.species-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.species-card {
+  background: #fff;
+  border: 1px solid var(--parchment-deep);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+  box-shadow: 0 2px 6px var(--shadow);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.species-card:hover { transform: translateY(-2px); box-shadow: 0 5px 14px var(--shadow); }
+.species-emoji { font-size: 2.2rem; display: block; margin-bottom: 0.5rem; }
+.species-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  color: var(--ink);
+  margin-bottom: 0.15rem;
+}
+.species-sci {
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--earth-light);
+  margin-bottom: 0.5rem;
+}
+.species-fact {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  display: none;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--parchment-deep);
+}
+.species-card.expanded .species-fact { display: block; }
+
+/* Photo wall */
+.photo-upload-zone {
+  border: 2px dashed var(--parchment-deep);
+  border-radius: var(--radius);
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  margin-bottom: 1.5rem;
+}
+.photo-upload-zone:hover { border-color: var(--forest-light); background: rgba(106,158,72,0.04); }
+.photo-upload-zone p { color: var(--earth); font-style: italic; font-size: 0.95rem; margin-top: 0.4rem; }
+#photo-input { display: none; }
+.photo-form { display: none; margin-bottom: 1.5rem; }
+.photo-form.visible { display: block; }
+.photo-form input, .photo-form textarea {
+  width: 100%;
+  margin-bottom: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--parchment-deep);
+  border-radius: var(--radius);
+  font-family: 'Crimson Pro', serif;
+  font-size: 0.95rem;
+  background: var(--parchment);
+  color: var(--ink);
+  outline: none;
+}
+.photo-form textarea { height: 80px; resize: vertical; }
+#preview-img { max-width: 200px; border-radius: var(--radius); margin-bottom: 0.75rem; display: block; }
+.photo-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+.photo-entry {
+  background: #fff;
+  border: 1px solid var(--parchment-deep);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 6px var(--shadow);
+}
+.photo-entry img { width: 100%; height: 140px; object-fit: cover; display: block; }
+.photo-entry-info { padding: 0.75rem; }
+.photo-entry-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.95rem;
+  color: var(--forest);
+  margin-bottom: 0.25rem;
+}
+.photo-entry-desc { font-size: 0.82rem; color: var(--ink-soft); line-height: 1.4; }
+.photo-delete { display: block; margin: 0.4rem 0.75rem 0.75rem; background: none; border: none; color: var(--earth-light); font-size: 0.75rem; cursor: pointer; }
+.photo-delete:hover { color: var(--red); }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(20,12,5,0.55);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--parchment);
+  border-radius: 10px;
+  padding: 2rem;
+  max-width: 440px;
+  width: 100%;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-close { position: absolute; top: 0.75rem; right: 1rem; background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--earth-light); }
+.modal-close:hover { color: var(--ink); }
+.modal-emoji { font-size: 3rem; display: block; margin-bottom: 0.5rem; }
+.modal h2 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--forest); margin-bottom: 0.25rem; }
+.modal em { font-size: 0.85rem; color: var(--earth-light); display: block; margin-bottom: 1rem; }
+.modal p { font-size: 1rem; line-height: 1.65; color: var(--ink-soft); }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 2rem 1rem; color: var(--earth-light); font-style: italic; }
+
+@media (max-width: 600px) {
+  .tab-btn span:not(.tab-icon) { font-size: 0.78rem; }
+  .panel { padding: 1.25rem 1rem 3rem; }
+  .species-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="header-icon">🌳</span>
+  <h1>Park Explorer</h1>
+  <p>Hillsboro City Park · Jefferson County, Missouri</p>
+</header>
+
+<nav class="tab-nav" role="tablist">
+  <button class="tab-btn active" data-tab="playground" role="tab">
+    <span class="tab-icon">🛝</span>
+    <span>Playground</span>
+  </button>
+  <button class="tab-btn" data-tab="workout" role="tab">
+    <span class="tab-icon">💪</span>
+    <span>Workout</span>
+  </button>
+  <button class="tab-btn" data-tab="nature" role="tab">
+    <span class="tab-icon">🌿</span>
+    <span>Nature Trail</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════
+     PLAYGROUND PANEL
+══════════════════════════════════ -->
+<div id="panel-playground" class="panel active">
+
+  <div class="challenge-box">
+    <h3>⭐ Today's Challenge</h3>
+    <p id="challenge-text">Loading today's challenge…</p>
+  </div>
+
+  <h2 class="section-title">Game Spinner</h2>
+  <p class="section-sub">Can't decide what to play? Let the park decide for you.</p>
+
+  <div class="game-spinner">
+    <span class="game-emoji" id="game-emoji">🎲</span>
+    <div id="game-display">Press spin to pick a game!</div>
+    <p id="game-description">Perfect for any age. Just hit the button below.</p>
+    <button class="btn btn-forest" id="spin-btn">🎯 Spin for a Game</button>
+  </div>
+
+  <hr class="divider">
+
+  <h2 class="section-title">Playground Scavenger Hunt</h2>
+  <p class="section-sub">Check off each item as you find it. Progress saves automatically.</p>
+
+  <div class="card">
+    <ul class="checklist" id="playground-checklist"></ul>
+    <div style="margin-top:1rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+      <span id="playground-progress" style="font-size:0.88rem; color:var(--earth); font-style:italic;"></span>
+      <button class="btn btn-earth btn-sm" id="reset-playground">Reset</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     WORKOUT PANEL
+══════════════════════════════════ -->
+<div id="panel-workout" class="panel">
+
+  <h2 class="section-title">Equipment Guide</h2>
+  <p class="section-sub">Tap any machine to learn how to use it safely and effectively.</p>
+
+  <div id="equipment-list"></div>
+
+  <hr class="divider">
+
+  <h2 class="section-title">Workout Log</h2>
+  <p class="section-sub">Track your sets and reps. Saved to this device.</p>
+
+  <div class="card">
+    <div class="log-form" id="log-form">
+      <div>
+        <label for="log-date">Date</label>
+        <input type="date" id="log-date">
+      </div>
+      <div>
+        <label for="log-equip">Equipment</label>
+        <select id="log-equip"></select>
+      </div>
+      <div>
+        <label for="log-sets">Sets</label>
+        <input type="number" id="log-sets" min="1" max="20" placeholder="3">
+      </div>
+      <div>
+        <label for="log-reps">Reps</label>
+        <input type="number" id="log-reps" min="1" max="100" placeholder="10">
+      </div>
+    </div>
+    <button class="btn btn-forest" id="log-add-btn">＋ Add to Log</button>
+
+    <ul id="workout-log-list"></ul>
+    <p id="log-empty" class="empty-state">No workouts logged yet. Go crush it! 💪</p>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     NATURE TRAIL PANEL
+══════════════════════════════════ -->
+<div id="panel-nature" class="panel">
+
+  <h2 class="section-title">Missouri Field Guide</h2>
+  <p class="section-sub">Tap any card to reveal fun facts. Click a filter to narrow by type.</p>
+
+  <div class="filter-row" id="filter-row">
+    <button class="filter-btn active" data-filter="all">🌍 All</button>
+    <button class="filter-btn" data-filter="plant">🌱 Plants</button>
+    <button class="filter-btn" data-filter="bird">🐦 Birds</button>
+    <button class="filter-btn" data-filter="insect">🦋 Insects</button>
+    <button class="filter-btn" data-filter="animal">🦌 Animals</button>
+  </div>
+
+  <div class="species-grid" id="species-grid"></div>
+
+  <hr class="divider">
+
+  <h2 class="section-title">Trail Scavenger Hunt</h2>
+  <p class="section-sub">Can you spot all of these on your walk today?</p>
+  <div class="card" style="margin-bottom:2.5rem;">
+    <ul class="checklist" id="nature-checklist"></ul>
+    <div style="margin-top:1rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+      <span id="nature-progress" style="font-size:0.88rem; color:var(--earth); font-style:italic;"></span>
+      <button class="btn btn-earth btn-sm" id="reset-nature">Reset</button>
+    </div>
+  </div>
+
+  <h2 class="section-title">Your Trail Photos</h2>
+  <p class="section-sub">Spotted something cool? Share it with the community.</p>
+
+  <div class="photo-upload-zone" id="upload-zone">
+    <div style="font-size:2rem;">📷</div>
+    <p>Click to upload a photo from your visit</p>
+  </div>
+  <input type="file" id="photo-input" accept="image/*">
+
+  <div class="photo-form" id="photo-form">
+    <img id="preview-img" src="" alt="preview">
+    <input type="text" id="photo-title" placeholder="What did you find? (e.g. Eastern Box Turtle)">
+    <textarea id="photo-desc" placeholder="Tell us about it — where you found it, what it was doing…"></textarea>
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <button class="btn btn-forest" id="photo-save-btn">💾 Save Photo</button>
+      <button class="btn btn-earth" id="photo-cancel-btn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="photo-wall" id="photo-wall"></div>
+  <p id="photo-empty" class="empty-state">No photos yet — be the first to share a sighting!</p>
+
+</div>
+
+<!-- Species Modal -->
+<div class="modal-overlay" id="species-modal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="modal-close" id="modal-close">✕</button>
+    <span class="modal-emoji" id="modal-emoji"></span>
+    <h2 id="modal-name"></h2>
+    <em id="modal-sci"></em>
+    <p id="modal-fact"></p>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════
+// DATA
+// ════════════════════════════════
+
+const GAMES = [
+  { emoji:'🏃', name:'Freeze Tag', desc:'One person is "it." When tagged, you freeze like a statue. An unfrozen player can unfreeze you by crawling through your legs. Last one frozen wins!' },
+  { emoji:'🚦', name:'Red Light, Green Light', desc:'Caller shouts colors from one end of the playground. Green = run, Yellow = walk, Red = freeze. Caught moving on red? Back to start. First to reach the caller wins.' },
+  { emoji:'🦆', name:'Duck Duck Goose', desc:'Everyone sits in a circle. The tapper walks around tapping heads saying "Duck" until they say "Goose!" — that person must chase them around the circle back to the empty spot.' },
+  { emoji:'🎭', name:'Simon Says', desc:'Follow instructions that start with "Simon says…" only. Miss a "Simon says" and you\'re out. Great for little ones — let them take turns being Simon!' },
+  { emoji:'👣', name:'Follow the Leader', desc:'Line up behind a leader who travels around the playground doing silly moves, jumps, and poses. Everyone must copy exactly. Swap leaders every 2 minutes.' },
+  { emoji:'🔎', name:'I Spy Nature Edition', desc:'One player picks something they can see in the park: "I spy with my little eye… something brown and bumpy." Others take turns guessing. First correct guess becomes the next spy.' },
+  { emoji:'🌀', name:'Parachute Run', desc:'Two players hold hands to form an arch. Others run under while they try to gently "catch" someone by lowering their arms. Rotate arches each round.' },
+  { emoji:'🐸', name:'Leap Frog', desc:'Crouch down into a ball. The next player leaps over you, then crouches. Keep the chain going across the playground — see how far your frog line can go!' },
+  { emoji:'🏔️', name:'The Floor is Lava', desc:'The ground is magma! Navigate across the playground using only the equipment without touching the grass or wood chips. Touching lava? 10 second freeze penalty.' },
+  { emoji:'🕵️', name:'Nature Detective', desc:'Split into teams. Each team has 5 minutes to collect 3 interesting "clues" (a leaf, a rock, a stick). Swap clues and try to figure out where each came from.' },
+];
+
+const CHALLENGES = [
+  'How many times can you cross the monkey bars without stopping?',
+  'Do 10 jumps off the bottom step of the slide. How high can you count?',
+  'Race a grown-up to the swings and back — give them a head start!',
+  'Find 5 different leaf shapes before the swings stop swinging.',
+  'Balance on one foot for 10 seconds on each piece of equipment you can find.',
+  'Do the slide 3 times — once sitting, once on your tummy, once with a friend.',
+  'Find a buddy and try to do everything in sync on the equipment.',
+  'Count how many different colors you can spot just on the playground.',
+  'Pretend every piece of equipment is a different planet — tell a story about each one.',
+  'Do a nature check: find a feather, a rock, and something alive before you leave.',
+  'Walk the entire perimeter of the playground without touching the ground.',
+  'Challenge a grown-up to the climbing wall. Loser pushes the other on the swings!',
+];
+
+const PLAYGROUND_ITEMS = [
+  '🔴 Find something red on the playground',
+  '🌀 Find something that spins',
+  '📏 Find something taller than you',
+  '🪜 Find something with rungs or steps',
+  '🌊 Find something that makes a wave motion',
+  '🔗 Find two things connected by a chain',
+  '🌑 Find a shadow that looks like an animal',
+  '👂 Find something that makes a noise',
+];
+
+const EQUIPMENT = [
+  {
+    icon:'🏋️', name:'Pull-Up Bar',
+    desc:'A horizontal bar for upper-body pulling exercises. Great for back, biceps, and core strength.',
+    muscles:['Back','Biceps','Core','Shoulders'],
+    url:'https://www.youtube.com/results?search_query=pull+up+bar+beginner+tutorial',
+    steps:['Grip bar shoulder-width apart, palms facing away.','Hang fully, arms straight.','Pull chest toward bar, leading with elbows.','Lower slowly — the descent builds as much strength as the pull.']
+  },
+  {
+    icon:'🤸', name:'Parallel Bars',
+    desc:'Two parallel rails for dips and support holds. Excellent for triceps, chest, and shoulder stability.',
+    muscles:['Triceps','Chest','Shoulders'],
+    url:'https://www.youtube.com/results?search_query=parallel+bar+dips+beginner',
+    steps:['Grip bars, arms straight, body suspended.','Bend elbows and lower until upper arms are parallel to ground.','Press back up to start. Keep torso slightly forward for chest focus.','Beginners: bend knees to reduce body weight.']
+  },
+  {
+    icon:'🦵', name:'Leg Press',
+    desc:'A push-plate machine for quad and glute strength. Often underused but super effective.',
+    muscles:['Quads','Glutes','Hamstrings'],
+    url:'https://www.youtube.com/results?search_query=outdoor+leg+press+machine+tutorial',
+    steps:['Sit with back flat against the pad.','Place feet shoulder-width on the plate.','Push through heels to extend legs (don\'t lock knees).','Return slowly. Aim for 3 sets of 12–15 reps.']
+  },
+  {
+    icon:'🧘', name:'Sit-Up / Ab Board',
+    desc:'An incline board for core work. Adjust the angle to increase difficulty as you get stronger.',
+    muscles:['Abs','Hip Flexors','Core'],
+    url:'https://www.youtube.com/results?search_query=ab+crunch+board+proper+form',
+    steps:['Hook feet under the padded bar.','Cross arms over chest or place behind head.','Curl up, lifting shoulder blades fully off the board.','Lower with control — slow and deliberate beats fast and sloppy.']
+  },
+  {
+    icon:'⚖️', name:'Balance Beam',
+    desc:'A low beam for balance, coordination, and proprioception — benefits kids and adults equally.',
+    muscles:['Calves','Core','Stabilizers'],
+    url:'https://www.youtube.com/results?search_query=balance+beam+exercises+adults',
+    steps:['Arms out for counterbalance.','Walk heel-to-toe, eyes looking ahead (not down).','Progress to walking sideways or crossing one foot over the other.','Challenge: close your eyes for 3 steps at a time.']
+  },
+  {
+    icon:'🚶', name:'Overhead Walk',
+    desc:'A series of overhead rings or handles to traverse hand-over-hand. Full upper body and core workout.',
+    muscles:['Shoulders','Grip','Lats','Core'],
+    url:'https://www.youtube.com/results?search_query=monkey+bar+traversal+upper+body',
+    steps:['Grip first rung, hang at full extension.','Drive one arm forward, shift weight smoothly.','Avoid swinging — control the motion.','Work up to full traversal before going for speed.']
+  },
+];
+
+const NATURE_ITEMS = [
+  '🐦 Spot a bird in flight',
+  '🌸 Find a wildflower in bloom',
+  '🕷️ Find a spider web (don\'t disturb it!)',
+  '🌿 Find a plant growing in a crack or odd spot',
+  '🍄 Spot a mushroom or fungus on a log',
+  '🦎 Find evidence of an animal (tracks, chewed leaf, burrow)',
+  '🌰 Find a seed or nut that has fallen',
+  '🐜 Watch an ant for 30 seconds',
+  '🌳 Find a tree with peeling bark',
+  '☁️ Find a cloud that looks like an animal',
+];
+
+const SPECIES = [
+  // ── PLANTS ──
+  { type:'plant', emoji:'🌸', name:'Eastern Redbud', sci:'Cercis canadensis', short:'Missouri\'s beloved native tree — blooms brilliant pink in early spring.', fact:'The Eastern Redbud is Missouri\'s state tree and one of the first to bloom each spring, often before leaves emerge. Its flowers are actually edible and taste mildly sweet. Native Americans used the bark to treat whooping cough.' },
+  { type:'plant', emoji:'🍃', name:'Pawpaw', sci:'Asimina triloba', short:'Missouri\'s largest native fruit — tastes like a tropical banana-mango hybrid.', fact:'Pawpaws grow in the forest understory and produce Missouri\'s largest edible native fruit. They require two trees of different clones to cross-pollinate. Zebra Swallowtail butterflies lay eggs exclusively on pawpaw leaves.' },
+  { type:'plant', emoji:'💜', name:'Wild Bergamot', sci:'Monarda fistulosa', short:'A fragrant lavender wildflower beloved by bees, butterflies, and hummingbirds.', fact:'Wild Bergamot (also called Bee Balm) was used by the Ojibwe people to treat colds. Its leaves make a minty herbal tea. A single plant can attract over 20 species of pollinators in a single season.' },
+  { type:'plant', emoji:'☂️', name:'Mayapple', sci:'Podophyllum peltatum', short:'Umbrella-like leaves carpet the forest floor in spring. Only plants with two leaves bear fruit.', fact:'Mayapple is one of Missouri\'s most distinctive spring wildflowers. The ripe yellow fruit is edible, but all other parts of the plant — roots, leaves, and unripe fruit — are toxic. It\'s currently being studied as a source of compounds used in cancer treatment.' },
+  { type:'plant', emoji:'🌻', name:'Black-Eyed Susan', sci:'Rudbeckia hirta', short:'A cheerful yellow wildflower that blooms all summer along Missouri trails.', fact:'Black-Eyed Susan is a Missouri native that blooms from June through October. Its seeds are a critical winter food source for goldfinches and sparrows. It also acts as a natural dye — Native Americans used it to make orange-gold pigment.' },
+  { type:'plant', emoji:'🌾', name:'Common Milkweed', sci:'Asclepias syriaca', short:'Essential habitat for Monarch butterflies — one plant can support an entire generation.', fact:'Monarch butterflies can only lay their eggs on milkweed, and their caterpillars eat nothing else. The plant absorbs toxins from the milkweed, making adult Monarchs poisonous to predators. Its fluffy seeds were used to stuff life jackets in WWII.' },
+  // ── BIRDS ──
+  { type:'bird', emoji:'🔵', name:'Eastern Bluebird', sci:'Sialia sialis', short:'Missouri\'s state bird — a brilliant blue flash in open fields and woodland edges.', fact:'The Eastern Bluebird nearly went extinct in the mid-20th century due to competition from introduced House Sparrows. A nationwide nest-box campaign saved them. Males scout boxes and display to females — but females make the final real estate decision.' },
+  { type:'bird', emoji:'🔴', name:'Northern Cardinal', sci:'Cardinalis cardinalis', short:'The iconic red bird of Missouri winters — one of the few songbirds where the female also sings.', fact:'Unlike most songbirds, female Northern Cardinals also sing, often while incubating eggs — scientists think it\'s a communication signal to the male. Their red color comes entirely from diet; captive cardinals fed the wrong foods gradually turn yellow.' },
+  { type:'bird', emoji:'🦅', name:'Red-tailed Hawk', sci:'Buteo jamaicensis', short:'The most common large hawk in Missouri. You\'ve heard its scream in every movie ever made.', fact:'That iconic raptor scream in movies? Almost always a Red-tailed Hawk recording, even when an eagle is on screen. They mate for life and use the same nest for decades, adding new material each year. Some nests weigh over 1,000 pounds.' },
+  { type:'bird', emoji:'🟠', name:'American Robin', sci:'Turdus migratorius', short:'The classic sign of spring. Can hear earthworms underground through its feet.', fact:'Robins don\'t just see worms — they also feel them through vibrations sensed in their feet. They can eat up to 14 feet of earthworms per day. A robin\'s egg-blue color is so distinctive it has its own official color name: "robin egg blue."' },
+  { type:'bird', emoji:'🔨', name:'Downy Woodpecker', sci:'Dryobates pubescens', short:'The smallest woodpecker in North America — a tiny drummer you\'ll hear before you see.', fact:'Downy Woodpeckers have a barbed tongue that wraps around their skull to cushion pecking impact — a natural shock absorber. Their pecking speed can exceed 20 times per second. They excavate new cavities each year, leaving old ones for other species like chickadees and nuthatches.' },
+  { type:'bird', emoji:'🔵', name:'Great Blue Heron', sci:'Ardea herodias', short:'Missouri\'s largest wading bird — stands motionless for minutes before striking with lightning speed.', fact:'Great Blue Herons can strike in 1/15th of a second, faster than the eye can follow. Despite their 6-foot wingspan, they weigh only about 5 pounds. Their croaking call is remarkably dinosaur-like — they\'re closely related to the ancient lineage of wading birds that co-existed with dinosaurs.' },
+  // ── INSECTS ──
+  { type:'insect', emoji:'🦋', name:'Monarch Butterfly', sci:'Danaus plexippus', short:'Missouri is on the Monarch migration highway — billions pass through each fall.', fact:'Monarchs that migrate through Missouri in fall travel up to 3,000 miles to overwintering sites in central Mexico. No individual butterfly makes the round trip — the return journey takes 3–4 generations. Scientists still can\'t fully explain how they navigate so precisely.' },
+  { type:'insect', emoji:'✨', name:'Firefly (Lightning Bug)', sci:'Photinus pyralis', short:'Missouri summers are lit by these — each species has a unique flash pattern for mating.', fact:'Missouri is home to over a dozen firefly species, each with a unique flash code — duration, timing, and color. It\'s essentially Morse code for mating. Some females mimic other species\' signals to lure and eat the responding males. Missouri firefly populations are a global attraction for ecotourists.' },
+  { type:'insect', emoji:'🌟', name:'Eastern Tiger Swallowtail', sci:'Papilio glaucus', short:'Missouri\'s largest butterfly — the bold yellow and black wings are unmistakable.', fact:'The Eastern Tiger Swallowtail is Missouri\'s state insect. Females come in two forms: yellow (mimicking the male) and a dark form that mimics the toxic Pipevine Swallowtail. The caterpillar looks like a bird dropping in early stages — a remarkably effective anti-predator disguise.' },
+  { type:'insect', emoji:'🎭', name:'Walking Stick', sci:'Diapheromera femorata', short:'The ultimate camouflage artist — looks exactly like a twig, complete with false leaf damage.', fact:'Missouri\'s Walking Stick insect can regenerate lost limbs during molting. Females can reproduce without males — a process called parthenogenesis. They scatter their eggs like seeds, and some eggs have a fatty attachment that ants carry underground, effectively planting them in protected locations.' },
+  { type:'insect', emoji:'🎵', name:'Periodical Cicada', sci:'Magicicada septendecim', short:'Missouri sits on the 13-year Brood XIX territory — the largest cicada emergence in the world.', fact:'Brood XIX, one of the world\'s largest periodical cicada emergences, covers much of Missouri. These cicadas spend 13 years underground as nymphs, then emerge all at once — sometimes millions per acre. Their synchronized emergence is an evolutionary strategy: predators can\'t eat all of them. The sound can reach 100 decibels.' },
+  // ── ANIMALS ──
+  { type:'animal', emoji:'🦌', name:'White-tailed Deer', sci:'Odocoileus virginianus', short:'Missouri\'s most iconic mammal — so common they\'re easy to take for granted.', fact:'A white-tailed deer can run 30 mph, jump 10 feet high, and 30 feet in distance. Does (females) are highly protective mothers — they hide fawns in grass and return to nurse them up to 6 times per day. The white flag of the tail is an alarm signal to other deer, not a retreat flag for predators.' },
+  { type:'animal', emoji:'🐰', name:'Eastern Cottontail', sci:'Sylvilagus floridanus', short:'Missouri\'s most common rabbit — crepuscular (most active at dawn and dusk).', fact:'Eastern Cottontails can have up to 7 litters per year with 4–7 babies each — but survival rates are very low. They practice "refection": eating certain droppings to re-digest nutrients, similar to how cattle chew cud. When chased by a predator, they run in a zigzag pattern that can exceed 18 mph.' },
+  { type:'animal', emoji:'🐿️', name:'Fox Squirrel', sci:'Sciurus niger', short:'The largest tree squirrel in Missouri — rusty orange belly and bushy black-tipped tail.', fact:'Fox Squirrels are famous for caching thousands of acorns each fall, burying them individually. Research shows they organize their caches by nut type, quality, and size — a behavior called "chunking." They find their buried caches by smell, even through a foot of snow, and routinely "fake bury" nuts if watched by competitors.' },
+  { type:'animal', emoji:'🐢', name:'Eastern Box Turtle', sci:'Terrapene carolina', short:'Missouri\'s state reptile — can live over 100 years and navigates by Earth\'s magnetic field.', fact:'Eastern Box Turtles have a hinge on their lower shell that allows them to seal themselves completely closed — not even a finger can get inside. They navigate home ranges of several acres using the Earth\'s magnetic field like a compass. They\'re so long-lived that some Missouri turtles may have hatched before the Civil War.' },
+  { type:'animal', emoji:'🐸', name:'American Toad', sci:'Anaxyrus americanus', short:'A garden and park staple — eats thousands of insects per summer, including mosquitoes.', fact:'A single American Toad can consume over 10,000 insects in a summer, making them valuable pest control. You cannot get warts from touching them — that\'s a myth. Their skin secretes a mild toxin that tastes terrible to predators. They return to the exact pond where they were born to mate, every year, for life.' },
+  { type:'animal', emoji:'🦝', name:'Raccoon', sci:'Procyon lotor', short:'Master problem-solvers — can open locks, jars, and complex latches with their nimble paws.', fact:'Raccoons have more sensory neurons in their front paws than almost any other mammal. Their name comes from the Algonquin "aroughcun" meaning "one who scratches with hands." IQ tests show they have above-average problem-solving ability and can remember solutions for up to 3 years.' },
+];
+
+// ════════════════════════════════
+// STATE
+// ════════════════════════════════
+let currentPhotoData = null;
+
+function loadLS(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function saveLS(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+// ════════════════════════════════
+// TABS
+// ════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ════════════════════════════════
+// PLAYGROUND
+// ════════════════════════════════
+
+// Challenge of the day
+const todayChallenge = CHALLENGES[new Date().getDate() % CHALLENGES.length];
+document.getElementById('challenge-text').textContent = todayChallenge;
+
+// Game spinner
+const spinBtn = document.getElementById('spin-btn');
+let lastIdx = -1;
+spinBtn.addEventListener('click', () => {
+  let idx;
+  do { idx = Math.floor(Math.random() * GAMES.length); } while (idx === lastIdx);
+  lastIdx = idx;
+  const g = GAMES[idx];
+  const emojiEl = document.getElementById('game-emoji');
+  const nameEl  = document.getElementById('game-display');
+  const descEl  = document.getElementById('game-description');
+  emojiEl.style.transform = 'scale(0)';
+  nameEl.style.opacity = '0';
+  descEl.style.opacity = '0';
+  setTimeout(() => {
+    emojiEl.textContent = g.emoji;
+    nameEl.textContent  = g.name;
+    descEl.textContent  = g.desc;
+    emojiEl.style.transition = 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1)';
+    nameEl.style.transition  = 'opacity 0.25s 0.1s';
+    descEl.style.transition  = 'opacity 0.25s 0.15s';
+    emojiEl.style.transform = 'scale(1)';
+    nameEl.style.opacity = '1';
+    descEl.style.opacity = '1';
+  }, 150);
+});
+
+// Playground checklist
+function buildChecklist(containerId, items, storageKey, progressId) {
+  const ul = document.getElementById(containerId);
+  let checked = loadLS(storageKey, []);
+  ul.innerHTML = '';
+  items.forEach((item, i) => {
+    const li = document.createElement('li');
+    li.classList.toggle('checked', checked.includes(i));
+    li.innerHTML = `<span class="check-box">${checked.includes(i) ? '✓' : ''}</span><span>${item}</span>`;
+    li.addEventListener('click', () => {
+      if (checked.includes(i)) { checked = checked.filter(x => x !== i); }
+      else { checked.push(i); }
+      saveLS(storageKey, checked);
+      buildChecklist(containerId, items, storageKey, progressId);
+    });
+    ul.appendChild(li);
+  });
+  document.getElementById(progressId).textContent = `${checked.length} of ${items.length} found`;
+}
+buildChecklist('playground-checklist', PLAYGROUND_ITEMS, 'pg_checklist', 'playground-progress');
+buildChecklist('nature-checklist', NATURE_ITEMS, 'nat_checklist', 'nature-progress');
+
+document.getElementById('reset-playground').addEventListener('click', () => {
+  saveLS('pg_checklist', []); buildChecklist('playground-checklist', PLAYGROUND_ITEMS, 'pg_checklist', 'playground-progress');
+});
+document.getElementById('reset-nature').addEventListener('click', () => {
+  saveLS('nat_checklist', []); buildChecklist('nature-checklist', NATURE_ITEMS, 'nat_checklist', 'nature-progress');
+});
+
+// ════════════════════════════════
+// WORKOUT
+// ════════════════════════════════
+const equipList = document.getElementById('equipment-list');
+const logSelect = document.getElementById('log-equip');
+
+EQUIPMENT.forEach((eq, i) => {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'equipment-card';
+  wrapper.innerHTML = `
+    <div class="equipment-header" data-idx="${i}">
+      <span class="equip-icon">${eq.icon}</span>
+      <span class="equip-name">${eq.name}</span>
+      <span class="equip-chevron">▼</span>
+    </div>
+    <div class="equipment-body" id="equip-body-${i}">
+      <p class="equip-desc">${eq.desc}</p>
+      <div class="equip-muscles">${eq.muscles.map(m => `<span class="muscle-tag">${m}</span>`).join('')}</div>
+      <ol style="margin:0.75rem 0 1rem 1.25rem; line-height:1.8; font-size:0.93rem;">
+        ${eq.steps.map(s => `<li>${s}</li>`).join('')}
+      </ol>
+      <a class="tutorial-link" href="${eq.url}" target="_blank" rel="noopener">▶ Watch Tutorial</a>
+    </div>`;
+  equipList.appendChild(wrapper);
+
+  // Populate log select
+  const opt = document.createElement('option');
+  opt.value = eq.name; opt.textContent = eq.name;
+  logSelect.appendChild(opt);
+});
+
+equipList.addEventListener('click', e => {
+  const header = e.target.closest('.equipment-header');
+  if (!header) return;
+  const idx = header.dataset.idx;
+  const body = document.getElementById('equip-body-' + idx);
+  const isOpen = header.classList.contains('open');
+  document.querySelectorAll('.equipment-header.open').forEach(h => { h.classList.remove('open'); });
+  document.querySelectorAll('.equipment-body.open').forEach(b => { b.classList.remove('open'); });
+  if (!isOpen) { header.classList.add('open'); body.classList.add('open'); }
+});
+
+// Set today's date
+document.getElementById('log-date').valueAsDate = new Date();
+
+// Log CRUD
+function renderLog() {
+  const logs = loadLS('workout_log', []);
+  const ul = document.getElementById('workout-log-list');
+  const empty = document.getElementById('log-empty');
+  ul.innerHTML = '';
+  if (!logs.length) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  logs.slice().reverse().forEach((entry, ri) => {
+    const i = logs.length - 1 - ri;
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span><strong>${entry.equip}</strong> — ${entry.sets} sets × ${entry.reps} reps</span>
+      <span style="display:flex;gap:0.75rem;align-items:center;">
+        <span class="log-date">${entry.date}</span>
+        <button class="log-delete" data-idx="${i}" title="Delete">✕</button>
+      </span>`;
+    ul.appendChild(li);
+  });
+}
+renderLog();
+
+document.getElementById('log-add-btn').addEventListener('click', () => {
+  const date = document.getElementById('log-date').value;
+  const equip = logSelect.value;
+  const sets  = parseInt(document.getElementById('log-sets').value);
+  const reps  = parseInt(document.getElementById('log-reps').value);
+  if (!date || !equip || !sets || !reps) { alert('Please fill in all fields.'); return; }
+  const logs = loadLS('workout_log', []);
+  logs.push({ date, equip, sets, reps });
+  saveLS('workout_log', logs);
+  document.getElementById('log-sets').value = '';
+  document.getElementById('log-reps').value = '';
+  renderLog();
+});
+
+document.getElementById('workout-log-list').addEventListener('click', e => {
+  const btn = e.target.closest('.log-delete');
+  if (!btn) return;
+  const logs = loadLS('workout_log', []);
+  logs.splice(parseInt(btn.dataset.idx), 1);
+  saveLS('workout_log', logs);
+  renderLog();
+});
+
+// ════════════════════════════════
+// NATURE TRAIL — SPECIES GRID
+// ════════════════════════════════
+function renderSpecies(filter) {
+  const grid = document.getElementById('species-grid');
+  grid.innerHTML = '';
+  const filtered = filter === 'all' ? SPECIES : SPECIES.filter(s => s.type === filter);
+  filtered.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'species-card';
+    card.dataset.type = s.type;
+    card.innerHTML = `
+      <span class="species-emoji">${s.emoji}</span>
+      <span class="badge badge-${s.type}">${s.type}</span>
+      <p class="species-name">${s.name}</p>
+      <p class="species-sci">${s.sci}</p>
+      <p style="font-size:0.88rem;color:var(--ink-soft);line-height:1.5;">${s.short}</p>
+      <p class="species-fact">${s.fact}</p>`;
+    card.addEventListener('click', () => {
+      document.getElementById('modal-emoji').textContent = s.emoji;
+      document.getElementById('modal-name').textContent  = s.name;
+      document.getElementById('modal-sci').textContent   = s.sci;
+      document.getElementById('modal-fact').textContent  = s.fact;
+      document.getElementById('species-modal').classList.add('open');
+    });
+    grid.appendChild(card);
+  });
+}
+renderSpecies('all');
+
+document.getElementById('filter-row').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSpecies(btn.dataset.filter);
+});
+
+document.getElementById('modal-close').addEventListener('click', () => {
+  document.getElementById('species-modal').classList.remove('open');
+});
+document.getElementById('species-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('species-modal')) {
+    document.getElementById('species-modal').classList.remove('open');
+  }
+});
+
+// ════════════════════════════════
+// PHOTO WALL
+// ════════════════════════════════
+function renderPhotos() {
+  const photos = loadLS('park_photos', []);
+  const wall   = document.getElementById('photo-wall');
+  const empty  = document.getElementById('photo-empty');
+  wall.innerHTML = '';
+  if (!photos.length) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  photos.slice().reverse().forEach((p, ri) => {
+    const i = photos.length - 1 - ri;
+    const entry = document.createElement('div');
+    entry.className = 'photo-entry';
+    entry.innerHTML = `
+      <img src="${p.data}" alt="${p.title}">
+      <div class="photo-entry-info">
+        <p class="photo-entry-title">${p.title || 'Park Sighting'}</p>
+        <p class="photo-entry-desc">${p.desc || ''}</p>
+      </div>
+      <button class="photo-delete" data-idx="${i}">✕ Remove</button>`;
+    wall.appendChild(entry);
+  });
+}
+renderPhotos();
+
+document.getElementById('upload-zone').addEventListener('click', () => {
+  document.getElementById('photo-input').click();
+});
+
+document.getElementById('photo-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentPhotoData = ev.target.result;
+    document.getElementById('preview-img').src = currentPhotoData;
+    document.getElementById('photo-form').classList.add('visible');
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+document.getElementById('photo-save-btn').addEventListener('click', () => {
+  if (!currentPhotoData) return;
+  const photos = loadLS('park_photos', []);
+  photos.push({
+    data:  currentPhotoData,
+    title: document.getElementById('photo-title').value,
+    desc:  document.getElementById('photo-desc').value,
+  });
+  saveLS('park_photos', photos);
+  currentPhotoData = null;
+  document.getElementById('photo-form').classList.remove('visible');
+  document.getElementById('photo-title').value = '';
+  document.getElementById('photo-desc').value  = '';
+  document.getElementById('preview-img').src = '';
+  renderPhotos();
+});
+
+document.getElementById('photo-cancel-btn').addEventListener('click', () => {
+  currentPhotoData = null;
+  document.getElementById('photo-form').classList.remove('visible');
+  document.getElementById('photo-title').value = '';
+  document.getElementById('photo-desc').value  = '';
+});
+
+document.getElementById('photo-wall').addEventListener('click', e => {
+  const btn = e.target.closest('.photo-delete');
+  if (!btn) return;
+  const photos = loadLS('park_photos', []);
+  photos.splice(parseInt(btn.dataset.idx), 1);
+  saveLS('park_photos', photos);
+  renderPhotos();
+});
+</script>
+</body>
+</html>
